@@ -1,0 +1,68 @@
+# Nightly encrypted backup of the Supabase database to Google Drive.
+# Keeps 30 daily copies and one copy per month (from the 1st) indefinitely.
+#
+# Repository secrets needed (Settings → Secrets and variables → Actions):
+#   SUPABASE_DB_URL    session-pooler connection string (Supabase → Connect → Session pooler)
+#   AGE_PUBLIC_KEY     public key from `age-keygen`; keep the PRIVATE key offline, never in GitHub or Drive
+#   GDRIVE_TOKEN       rclone token JSON for the Google account that owns the backup folder
+#   GDRIVE_FOLDER_ID   ID of the Drive folder that receives the backups
+#
+# See docs/backups.md for setup and the quarterly restore test.
+
+name: nightly-backup
+
+on:
+  schedule:
+    - cron: "0 1 * * *"        # 01:00 UTC = 04:00 Nairobi
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Until all four secrets are set, the job does nothing instead of failing every night.
+      READY: ${{ secrets.SUPABASE_DB_URL != '' && secrets.AGE_PUBLIC_KEY != '' && secrets.GDRIVE_TOKEN != '' && secrets.GDRIVE_FOLDER_ID != '' }}
+    steps:
+      - name: Secrets not set yet
+        if: env.READY != 'true'
+        run: echo "Backup secrets are not configured yet; skipping. See docs/backups.md."
+
+      - name: Install tools
+        if: env.READY == 'true'
+        run: |
+          sudo install -d /usr/share/postgresql-common/pgdg
+          sudo curl -fsSL -o /usr/share/postgresql-common/pgdg/apt.postgresql.org.asc https://www.postgresql.org/media/keys/ACCC4CF8.asc
+          echo "deb [signed-by=/usr/share/postgresql-common/pgdg/apt.postgresql.org.asc] https://apt.postgresql.org/pub/repos/apt $(lsb_release -cs)-pgdg main" | sudo tee /etc/apt/sources.list.d/pgdg.list
+          sudo apt-get update
+          # Client version must be >= the hosted Postgres version (see supabase/config.toml)
+          sudo apt-get install -y postgresql-client-17 age rclone
+
+      - name: Dump database
+        if: env.READY == 'true'
+        env:
+          DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: pg_dump "$DB_URL" --format=custom --no-owner --no-privileges --file=db.dump
+
+      - name: Encrypt
+        if: env.READY == 'true'
+        env:
+          AGE_RECIPIENT: ${{ secrets.AGE_PUBLIC_KEY }}
+        run: |
+          age -r "$AGE_RECIPIENT" -o "desacco-$(date -u +%F).dump.age" db.dump
+          rm db.dump
+
+      - name: Upload to Google Drive
+        if: env.READY == 'true'
+        env:
+          RCLONE_CONFIG_GDRIVE_TYPE: drive
+          RCLONE_CONFIG_GDRIVE_SCOPE: drive.file
+          RCLONE_CONFIG_GDRIVE_TOKEN: ${{ secrets.GDRIVE_TOKEN }}
+          RCLONE_CONFIG_GDRIVE_ROOT_FOLDER_ID: ${{ secrets.GDRIVE_FOLDER_ID }}
+        run: |
+          rclone copy desacco-*.dump.age gdrive:daily/
+          if [ "$(date -u +%d)" = "01" ]; then rclone copy desacco-*.dump.age gdrive:monthly/; fi
+          rclone delete gdrive:daily/ --min-age 30d

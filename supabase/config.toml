@@ -1,0 +1,32 @@
+# Supabase local development settings.
+# If the Supabase CLI reports a missing or unknown key, run `supabase init --force`
+# in this folder to regenerate a full file, then re-apply the values below.
+
+project_id = "desacco-app"
+
+[api]
+enabled = true
+port = 54321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 54322
+# Must match the Postgres version of the hosted project
+# (Supabase dashboard → Project Settings → Infrastructure).
+major_version = 17
+
+[db.seed]
+enabled = true
+sql_paths = ["./seed.sql"]
+
+[studio]
+enabled = true
+port = 54323
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3000"
+additional_redirect_urls = ["http://127.0.0.1:3000"]
+enable_signup = false        # members are invited, nobody signs up on their own

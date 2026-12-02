@@ -1,0 +1,898 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>SACCO APP</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Manrope:wght@400;500;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* Layout: one committee console, sticky header with tabs, each tab a stack of panels over a sand ground. */
+:root{
+  --bg:#f6f3ec; --panel:#ffffff; --ink:#132613; --muted:#5b6b5b; --line:#e2dccf;
+  --brand:#0b3d0b; --brand-ink:#ffffff; --gold:#d8902a; --gold-soft:#fbefd9;
+  --ok:#1f7a3a; --ok-soft:#dcefe0; --warn:#9a6200; --warn-soft:#fbecc8; --bad:#b3261e; --bad-soft:#f7d9d6; --idle-soft:#ece8de;
+  --f-display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;
+  --f-body:"Manrope",ui-sans-serif,system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0f170f; --panel:#172217; --ink:#e8efe6; --muted:#9fb09d; --line:#2a3a2a;
+  --brand:#7fc48a; --brand-ink:#0f170f; --gold:#e8a13a; --gold-soft:#3a2c14;
+  --ok:#7fd193; --ok-soft:#1c3a24; --warn:#f0c060; --warn-soft:#3a3016; --bad:#ff8a80; --bad-soft:#40201e; --idle-soft:#243024; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0f170f; --panel:#172217; --ink:#e8efe6; --muted:#9fb09d; --line:#2a3a2a;
+  --brand:#7fc48a; --brand-ink:#0f170f; --gold:#e8a13a; --gold-soft:#3a2c14;
+  --ok:#7fd193; --ok-soft:#1c3a24; --warn:#f0c060; --warn-soft:#3a3016; --bad:#ff8a80; --bad-soft:#40201e; --idle-soft:#243024; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--f-body)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--panel)}
+*{box-sizing:border-box}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--panel);border-bottom:1px solid var(--line)}
+.bar{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:auto}
+.brand svg{width:34px;height:34px;flex:0 0 auto}
+.brand b{font-family:var(--f-display);font-weight:800;font-size:18px;letter-spacing:.01em}
+.brand span{display:block;font-size:12px;color:var(--muted)}
+.who{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.who input{width:140px}
+nav{display:flex;gap:4px;overflow-x:auto;padding-bottom:10px}
+nav a{padding:8px 14px;border-radius:999px;color:var(--muted);text-decoration:none;font-weight:700;font-size:14px;white-space:nowrap}
+nav a[aria-current="page"]{background:var(--brand);color:var(--brand-ink)}
+nav a .n{display:inline-block;min-width:20px;margin-left:6px;padding:0 6px;border-radius:999px;background:var(--gold);color:#1a1200;font-size:12px;text-align:center}
+main{padding-block:22px 60px;display:grid;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;min-width:0}
+.panel>h2{font-size:19px;margin-bottom:4px}
+.lede{color:var(--muted);margin:0 0 14px;max-width:70ch}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.stat{padding:14px 16px;border-radius:12px;background:var(--panel);border:1px solid var(--line)}
+.stat .v{font-family:var(--f-display);font-weight:800;font-size:26px;font-variant-numeric:tabular-nums;line-height:1.15}
+.stat .l{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:700}
+.stat .s{font-size:13px;color:var(--muted)}
+.stat.alert{background:var(--bad-soft);border-color:transparent}
+.alerts{display:grid;gap:10px}
+.al{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:12px;border-left:4px solid var(--warn);background:var(--warn-soft)}
+.al.bad{border-left-color:var(--bad);background:var(--bad-soft)}
+.al.ok{border-left-color:var(--ok);background:var(--ok-soft)}
+.al b{display:block}
+.al .grow{flex:1;min-width:0}
+.tbl{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);background:var(--bg);position:sticky;top:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+.mono{font-family:var(--f-mono);font-size:13px}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--idle-soft);color:var(--ink)}
+.p-bad{background:var(--bad-soft);color:var(--bad)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-ok{background:var(--ok-soft);color:var(--ok)}
+.cards{display:grid;gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:grid;gap:10px;min-width:0}
+.card .top{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.card .top h3{font-size:17px;margin-right:auto}
+.meta{color:var(--muted);font-size:13px}
+.amt{font-family:var(--f-display);font-weight:800;font-variant-numeric:tabular-nums}
+details summary{cursor:pointer;font-weight:700;color:var(--brand)}
+dl.qa{display:grid;gap:10px;margin:10px 0 0}
+dl.qa dt{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
+dl.qa dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+form.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px 12px;align-items:end}
+form.grid .wide{grid-column:1/-1}
+label{display:grid;gap:4px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+input,select,textarea{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:8px 10px;width:100%;text-transform:none;letter-spacing:0}
+textarea{min-height:64px;resize:vertical}
+input:focus-visible,select:focus-visible,textarea:focus-visible,button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:700;font-size:14px;border-radius:9px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button.primary{background:var(--brand);color:var(--brand-ink);border-color:transparent}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.55;cursor:wait}
+.hint{font-size:13px;color:var(--muted);margin:0}
+.warn-text{color:var(--warn);font-size:13px;margin:0}
+.empty{padding:22px;text-align:center;color:var(--muted);border:1px dashed var(--line);border-radius:12px}
+.banner{padding:16px 18px;border-radius:14px;background:var(--gold-soft);border:1px solid var(--gold)}
+.banner h2{font-size:18px;margin-bottom:6px}
+.banner p{margin:0 0 10px;max-width:75ch}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-weight:700;z-index:20;max-width:calc(100% - 32px)}
+.split{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:18px}
+.split>*{min-width:0}
+.sync{font-size:12px;color:var(--muted)}
+.chart{width:100%;height:auto;display:block}
+.chart .grid{stroke:var(--line);stroke-width:1}
+.chart .ax{fill:var(--muted);font:12px var(--f-body)}
+.b-exp{fill:var(--line)} .b-rec{fill:var(--brand)}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.b-exp{background:var(--line)} .legend i.b-rec{background:var(--brand)}
+dl.ledger{display:grid;grid-template-columns:1fr auto;gap:8px 16px;margin:0;font-variant-numeric:tabular-nums}
+dl.ledger dt{color:var(--muted)} dl.ledger dd{margin:0;text-align:right;font-weight:700}
+dl.ledger .tot{border-top:1px solid var(--line);padding-top:8px;color:var(--ink);font-family:var(--f-display);font-weight:800;font-size:18px}
+.buckets{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.bk{display:grid;gap:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;min-width:0}
+.bk b{font-family:var(--f-display);font-size:22px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.kpi{display:grid;gap:6px;padding:14px 16px;border:1px solid var(--line);border-radius:12px;min-width:0}
+.kpi .l{font-size:12px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;color:var(--muted)}
+.kpi .v{font-family:var(--f-display);font-weight:800;font-size:24px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.kpi.done{border-color:var(--gold);background:var(--gold-soft)}
+.track{height:10px;border-radius:999px;background:var(--idle-soft);overflow:hidden}
+.track span{display:block;height:100%;border-radius:999px;background:var(--brand)}
+.kpi.done .track span{background:var(--gold)}
+.msg{padding:10px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap}
+.late{color:var(--bad)}
+.sel{user-select:all}
+.op{border:1px solid var(--line);border-top:4px solid var(--brand);border-radius:12px;padding:16px 18px;display:grid;gap:12px;background:var(--bg)}
+.op-head{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.op .eyebrow{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:700}
+.op h3{font-size:22px} .op-hl{margin:2px 0 0;font-weight:700}
+.op-req{display:grid;text-align:right;font-size:13px;color:var(--muted)} .op-req b{font-family:var(--f-display);font-size:22px;color:var(--ink)}
+.op-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px}
+.op-grid>*{min-width:0}
+.op h4{margin:8px 0 2px;font-size:13px;text-transform:uppercase;letter-spacing:.05em;color:var(--brand)}
+.op p{margin:0} .op ul{margin:0;padding-left:18px}
+@media (prefers-reduced-motion:no-preference){.card,.stat{transition:border-color .15s}}
+</style>
+
+<header>
+  <div class="wrap">
+    <div class="bar">
+      <div class="brand">
+        <svg viewBox="0 0 400 400" aria-hidden="true"><rect width="400" height="400" rx="80" fill="#003300"/><circle cx="200" cy="200" r="120" fill="#E8A13A"/><path d="M200 98l88 51v102l-88 51-88-51V149z" fill="#003300"/><path d="M155 180l45 33 45-33M155 218l45 33 45-33" fill="none" stroke="#E8A13A" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <div><b>D.E. SACCO</b><span>Committee console · zero interest, zero profit share</span></div>
+      </div>
+      <div class="who"><label for="me" style="text-transform:none;letter-spacing:0;font-size:13px">Recorded by</label><input id="me" placeholder="Your name"></div>
+      <span class="sync" id="sync">Not loaded</span>
+      <button id="refresh" type="button">Refresh</button>
+    </div>
+    <nav id="tabs"></nav>
+  </div>
+</header>
+<main class="wrap" id="main"><div class="empty">Connecting to the database…</div></main>
+<div class="toast" id="toast" hidden></div>
+
+<script>
+(function(){
+const SHEET_ID = "1L-F3-HqWrce20FYeUYti3OpMjgV3v1BL3PEEvVxpQYo";
+const FORM_ID = "1iNCd7ZG_CbET5sO8_smCtPnBTmCIFRDRRI38Eexmv3Y";
+const SERVER = "Google Sheets";
+const SHEET_URL = "https://docs.google.com/spreadsheets/d/" + SHEET_ID + "/edit";
+const DRIVE_URL = "https://drive.google.com/drive/folders/1gFMu_stB-WWlpdQdrn7I4WxLxDMznMmj";
+const PAY_URL = "https://drive.google.com/drive/folders/1d3nfI0k8cXwkV3yr9NjUrRxdhSuUJTB8";
+const TABS = [["portfolio","Portfolio"],["analysis","Analysis"],["applications","Applications"],["loans","Loans"],["payments","Payments"],["reconcile","Reconcile"],["reminders","Reminders"],["mentors","Mentors"],["decisions","Decisions"],["investors","Investors"],["sync","Sheet sync"]];
+const MON = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const OPEN = ["On track","Lagging","Arrears","Not started","Terms missing","Pending data"];
+const COLS = ["applicants","loans","payments","investors","contributions","mentors","checkins","decisions","form"];
+
+let db = null, mcp = null, D = null, resolved = false, dbErr = null, busy = false;
+const RAW = { settings: {} }; COLS.forEach(c => RAW[c] = null);
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const num = s => { if (typeof s === "number") return s; const v = parseFloat(String(s ?? "").replace(/[^0-9.\-]/g, "")); return isNaN(v) ? 0 : v; };
+const ksh = v => "KSh " + Math.round(v).toLocaleString("en-GB");
+const digits = s => String(s ?? "").replace(/\D/g, "");
+const iso = d => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+const today = () => iso(new Date());
+const store = { get(k){ try { return localStorage.getItem(k) || ""; } catch(e){ return ""; } }, set(k,v){ try { localStorage.setItem(k,v); } catch(e){} } };
+function toast(msg){ const t = $("#toast"); t.textContent = msg; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3800); }
+
+/* ---------- dates ---------- */
+function parseDate(s){
+  s = String(s ?? "").trim(); if (!s) return null;
+  const mi = t => MON.indexOf(t.slice(0, 1).toUpperCase() + t.slice(1, 3).toLowerCase());
+  let m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return new Date(+m[1], +m[2] - 1, +m[3]);
+  m = s.match(/^(\d{1,2})[\s\/-]([A-Za-z]{3})[A-Za-z]*[\s\/-](\d{4})/); if (m) return new Date(+m[3], mi(m[2]), +m[1]);
+  m = s.match(/^([A-Za-z]{3})[A-Za-z]*\s+(\d{4})/); if (m) return new Date(+m[2], mi(m[1]), 1);
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return new Date(+m[3], +m[2] - 1, +m[1]);
+  return null;
+}
+const fmtD = d => d ? d.getDate() + " " + MON[d.getMonth()] + " " + d.getFullYear() : "";
+const dd = s => { const d = parseDate(s); return d ? fmtD(d) : String(s ?? ""); };
+const addM = (d, n, day) => { const x = new Date(d.getFullYear(), d.getMonth() + n, 1); const last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(day, last)); return x; };
+
+/* ---------- derived data: what the sheet formulas used to do ---------- */
+const byKey = k => (a, b) => String(a[k] ?? "").localeCompare(String(b[k] ?? ""), "en", { numeric: true });
+function recompute(){
+  if (COLS.some(c => RAW[c] === null)) { D = null; return; }
+  const set = RAW.settings || {};
+  const ap = RAW.applicants.slice().sort(byKey("DES-nr"));
+  const apBy = {}; ap.forEach(a => apBy[a["DES-nr"]] = a);
+  const pa = RAW.payments.slice().sort((a, b) => String(a["Date"]).localeCompare(String(b["Date"])) || String(a._id).localeCompare(String(b._id)));
+  const codes = {}; pa.forEach(p => { const c = String(p["M-PESA code"] || "").toUpperCase(); if (c) codes[c] = (codes[c] || 0) + 1; });
+  pa.forEach(p => { p["Name"] = ""; p["Check"] = p["M-PESA code"] && codes[String(p["M-PESA code"]).toUpperCase()] > 1 ? "Duplicate code" : ""; });
+  const paidBy = {}; pa.forEach(p => { paidBy[p["Loan ID"]] = (paidBy[p["Loan ID"]] || 0) + num(p["Amount (KES)"]); });
+  const now = new Date();
+  const lo = RAW.loans.slice().sort(byKey("Loan ID")).map(l => {
+    const o = Object.assign({}, l), a = apBy[l["DES-nr"]];
+    o["Name"] = a ? a["Name"] : "Unknown DES-nr";
+    const G = l["Amount (KES)"] === "" || l["Amount (KES)"] == null ? null : num(l["Amount (KES)"]);
+    const start = parseDate(l["Start month"]), J = num(l["Term (months)"]), K = num(l["Monthly payment (KES)"]), grace = num(l["Grace (months)"]);
+    let Lx = "";
+    if (start && J) { const x = (now.getFullYear() - start.getFullYear()) * 12 + now.getMonth() - start.getMonth() + 1 - grace; Lx = x <= 0 ? 0 : Math.min(x, J); }
+    const M = Lx === "" ? "" : Math.min(G ?? Infinity, Lx * K);
+    const N = paidBy[l["Loan ID"]] || 0;
+    o["Expected payments to date"] = Lx; o["Expected repaid (KES)"] = M; o["Actual repaid (KES)"] = N;
+    o["Outstanding (KES)"] = G === null ? "" : G - N;
+    o["Arrears (KES)"] = M === "" ? "" : Math.max(0, M - N);
+    o["Repayment rate"] = M === "" || M === 0 ? "" : N / M;
+    o["Status"] = G === null ? "Pending data" : N >= G ? "Repaid" : Lx === "" ? "Terms missing" : Lx === 0 ? "Not started" : o["Arrears (KES)"] === 0 ? "On track" : o["Arrears (KES)"] <= K ? "Lagging" : "Arrears";
+    return o;
+  });
+  const loBy = {}; lo.forEach(l => loBy[l["Loan ID"]] = l);
+  pa.forEach(p => p["Name"] = loBy[p["Loan ID"]] ? loBy[p["Loan ID"]]["Name"] : (p["Loan ID"] ? "Unknown loan" : ""));
+  const inv = RAW.investors.slice().sort(byKey("Investor ID"));
+  const invBy = {}; inv.forEach(i => invBy[i["Investor ID"]] = (String(i["First name"] || "") + " " + String(i["Surname"] || "")).trim());
+  const eur = num(set["EUR per 1 KES"]) || 0.006609;
+  const co = RAW.contributions.slice().sort(byKey("Date")).map(c => Object.assign({}, c, { "Name": invBy[c["Investor ID"]] || "Unknown investor", "Amount (KES)": c["Currency"] === "EUR" ? num(c["Amount"]) / eur : num(c["Amount"]) }));
+  const me = RAW.mentors.slice().sort(byKey("Short name")).map(m => Object.assign({}, m, {
+    "Open loans": lo.filter(l => l["Mentor"] === m["Short name"] && l["Status"] !== "Repaid").length,
+    "Loans lagging or in arrears": lo.filter(l => l["Mentor"] === m["Short name"] && (l["Status"] === "Lagging" || l["Status"] === "Arrears")).length }));
+  const ch = RAW.checkins.slice().sort(byKey("Date")).map(c => Object.assign({}, c, { "Name": loBy[c["Loan ID"]] ? loBy[c["Loan ID"]]["Name"] : "Unknown loan" }));
+  const dec = RAW.decisions.slice().sort(byKey("Date")).map(d => Object.assign({}, d, { "Name": apBy[d["DES-nr"]] ? apBy[d["DES-nr"]]["Name"] : "Unknown DES-nr" }));
+  const form = RAW.form.slice().sort((a, b) => num(a.row) - num(b.row)).map(f => ({ r: Array.isArray(f.r) ? f.r : [], _row: num(f.row) }));
+  D = { ap, lo, pa, inv, co, me, ch, dec, form, set };
+}
+
+/* ---------- database connection ---------- */
+function subscribe(){
+  COLS.forEach(c => db.collection(c).onSnapshot(s => { RAW[c] = s.docs.map(d => Object.assign({ _id: d.id }, d.data())); recompute(); render(); },
+    e => { dbErr = e; render(); }));
+  db.doc("settings/main").onSnapshot(s => { RAW.settings = s.exists ? s.data() : {}; recompute(); render(); }, e => { dbErr = e; render(); });
+  setTimeout(() => { if (!D && !dbErr) { dbErr = { code: "slow" }; render(); } }, 10000);
+}
+const coll = c => db.collection(c);
+async function put(c, id, data){ await coll(c).doc(id).set(data); }
+async function patch(c, id, data){ await coll(c).doc(id).update(data); }
+async function addDoc(c, data){ await coll(c).add(data); }
+function nextId(list, key, prefix){ let m = 0; list.forEach(o => { const n = parseInt(String(o[key]).replace(/\D/g, ""), 10); if (n > m) m = n; }); return prefix + String(m + 1).padStart(3, "0"); }
+const safeId = s => String(s).toUpperCase().replace(/[^A-Za-z0-9_\-]/g, "").slice(0, 60);
+
+/* ---------- applications from the Google Form ---------- */
+function formApps(){
+  return D.form.map(({ r, _row }) => {
+    const g = i => String(r[i] || "").trim();
+    return { _row, ts: g(0), name: g(23) || g(1), id: g(29) || g(24) || g(2), phone: g(30) || g(28) || g(25) || g(3), email: g(26) || g(4), address: g(27) || g(5), business: g(6), location: g(7), amountText: g(8),
+      fields: [["Business activity", g(18)], ["Years of operation", g(22)], ["Current offerings", g(10)], ["Market opportunity", g(11)], ["Target customers", g(12)], ["Competition", g(13)], ["Investment breakdown", g(14)], ["How the loan grows the business", g(19)], ["Repayment plan", g(16)], ["Risks and challenges", g(17)], ["Costs and margin", g(31)]].filter(f => f[1]) };
+  }).filter(a => a.name || a.business);
+}
+function isImported(a){ const id = digits(a.id), ph = digits(a.phone).slice(-9); return D.ap.some(x => (id && digits(x["ID number"]) === id) || (ph.length === 9 && digits(x["Phone (M-PESA)"]).slice(-9) === ph)); }
+function parseAmount(s){ const m = String(s).replace(/\s/g, "").match(/(\d[\d,]*(?:\.\d+)?)(k)?/i); if (!m) return ""; let v = parseFloat(m[1].replace(/,/g, "")); if (m[2]) v *= 1000; return Math.round(v); }
+function tsToIso(ts){ const m = String(ts).match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); return m ? m[3] + "-" + m[1].padStart(2, "0") + "-" + m[2].padStart(2, "0") : today(); }
+function statusPill(s){ const c = s === "Arrears" || s === "Rejected" ? "p-bad" : (s === "Lagging" || s === "Terms missing" || s === "Under review") ? "p-warn" : (s === "On track" || s === "Repaid" || s === "Active" || s === "Accepted") ? "p-ok" : ""; return `<span class="pill ${c}">${esc(s || "—")}</span>`; }
+function needsTerms(){ return D.lo.filter(l => l["Status"] === "Terms missing" || l["Status"] === "Pending data"); }
+function noMentor(){ return D.lo.filter(l => OPEN.includes(l["Status"]) && (!l["Mentor"] || l["Mentor"] === "TBA")); }
+function mentorOptions(sel){ return `<option value="">Choose…</option>` + D.me.map(m => `<option value="${esc(m["Short name"])}" ${m["Short name"] === sel ? "selected" : ""}>${esc(m["Short name"])}${m["Full name"] ? " · " + esc(m["Full name"]) : ""}</option>`).join(""); }
+function loanOptions(sel){ return `<option value="">Choose…</option>` + D.lo.map(l => `<option value="${esc(l["Loan ID"])}" ${l["Loan ID"] === sel ? "selected" : ""}>${esc(l["Loan ID"])} · ${esc(l["Name"])}</option>`).join(""); }
+
+/* ---------- schedule maths ---------- */
+const sv = k => (D && D.set[k]) ?? "";
+const pct = s => { const v = num(s); return String(s).includes("%") ? v / 100 : v; };
+const DAY = () => num(sv("Instalment due day")) || 20;
+function sched(l){
+  const start = parseDate(l["Start month"]), monthly = num(l["Monthly payment (KES)"]), term = num(l["Term (months)"]), grace = num(l["Grace (months)"]);
+  if (!start || !monthly || !term) return null;
+  const amount = num(l["Amount (KES)"]), paid = num(l["Actual repaid (KES)"]);
+  const paidInst = Math.floor(paid / monthly + 1e-9), first = addM(start, grace, DAY());
+  const nextDue = paidInst >= term || paid >= amount ? null : addM(first, paidInst, DAY());
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const daysLate = nextDue && nextDue < now ? Math.round((now - nextDue) / 864e5) : 0;
+  return { start, monthly, term, grace, first, nextDue, daysLate, last: addM(first, term - 1, DAY()) };
+}
+function bucket(l){
+  const s = l["Status"]; if (s === "Repaid") return null;
+  if (s === "Terms missing" || s === "Pending data") return "No schedule";
+  if (s === "Not started") return "In grace";
+  const x = sched(l); if (!x) return "No schedule";
+  const d = x.daysLate; return d === 0 ? "Current" : d <= 30 ? "1–30 days late" : d <= 60 ? "31–60 days late" : "Over 60 days";
+}
+function phoneOf(l){ const a = D.ap.find(x => x["DES-nr"] === l["DES-nr"]); return a ? a["Phone (M-PESA)"] : ""; }
+function csv(rowsArr){ return rowsArr.map(r => r.map(v => { const s = String(v ?? ""); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }).join(",")).join("\n"); }
+async function saveFile(name, data){
+  let dl = null; try { dl = await window.claude.use("downloads"); } catch (e) {}
+  if (!dl) { toast("Saving files is not available in this view."); return; }
+  try { await dl.save({ filename: name, data }); toast("Saved " + name); }
+  catch (e) { toast(e && e.code === "declined" ? "Download cancelled." : "Download is not available in this view."); }
+}
+const saveCsv = (name, rowsArr) => saveFile(name, csv(rowsArr));
+function bar(f){ const w = Math.round(Math.max(0, Math.min(1, f)) * 100); return `<div class="track"><span style="width:${w}%"></span></div>`; }
+
+/* ---------- views ---------- */
+function staleMentors(){
+  const now = new Date();
+  return D.me.map(m => {
+    const n = D.lo.filter(l => l["Mentor"] === m["Short name"] && OPEN.includes(l["Status"])).length;
+    const dates = D.ch.filter(c => c["Mentor"] === m["Short name"]).map(c => parseDate(c["Date"])).filter(Boolean).sort((a, b) => b - a);
+    return { name: m["Full name"] || m["Short name"], n, last: dates[0] || null };
+  }).filter(m => m.n > 0 && (!m.last || (now - m.last) / 864e5 > 30));
+}
+
+function vPortfolio(){
+  const L = D.lo, sum = k => L.reduce((a, l) => a + num(l[k]), 0);
+  const lent = sum("Amount (KES)"), repaid = sum("Actual repaid (KES)"), out = sum("Outstanding (KES)"), arr = sum("Arrears (KES)");
+  const risk = L.filter(l => l["Status"] === "Lagging" || l["Status"] === "Arrears").reduce((a, l) => a + num(l["Outstanding (KES)"]), 0);
+  const par = out ? risk / out : 0, open = L.filter(l => OPEN.includes(l["Status"])).length;
+  const nt = needsTerms(), nm = noMentor(), fresh = formApps().filter(a => !isImported(a));
+  const dup = D.pa.filter(p => p["Check"] === "Duplicate code").length;
+  const last = D.pa.map(p => p["Date"]).filter(Boolean).slice(-1)[0];
+  const al = [];
+  if (nt.length) al.push(["bad", `${nt.length} loans have no repayment terms`, "Without a term and monthly amount nobody can say whether a payment is late. Copy the terms from the signed loan agreement.", "loans", "Add terms"]);
+  if (fresh.length) al.push(["warn", `${fresh.length} new application${fresh.length > 1 ? "s" : ""} from the Google Form`, "Read them and add them to the queue.", "applications", "Review"]);
+  if (nm.length) al.push(["warn", `${nm.length} open loans have no mentor`, "A borrower without a mentor has nobody calling before a payment goes late.", "mentors", "Assign"]);
+  if (dup) al.push(["bad", `${dup} payments share an M-PESA code`, "The same transaction may be counted twice.", "payments", "Open payments"]);
+  if (risk) al.push(["warn", `${Math.round(par * 100)}% of the outstanding amount is behind schedule`, `Last payment on record: ${esc(dd(last) || "none")}. If statements since then are not entered yet, enter them first: the arrears may be smaller than shown.`, "reconcile", "Reconcile a statement"]);
+  const stale = staleMentors();
+  if (stale.length) al.push(["warn", `${stale.length} mentors have not logged a check-in for over 30 days`, stale.map(s => `${esc(s.name)} (${s.last ? "last " + esc(fmtD(s.last)) : "none logged"}; ${s.n} borrowers)`).join(" · "), "mentors", "Log check-in"]);
+  const cash = num(sv("Cash in fund (KES)")), reserve = num(sv("Reserve (KES)")), vote = parseDate(sv("Next vote date"));
+  const contrib = D.inv.filter(i => i["Active"] === "Yes").reduce((a, i) => a + num(i["Monthly commitment (KES)"]), 0);
+  const dueRepay = L.filter(l => ["On track", "Lagging", "Arrears"].includes(l["Status"])).reduce((a, l) => a + num(l["Monthly payment (KES)"]), 0);
+  const avail = cash + contrib + dueRepay - reserve;
+  const B = ["Current", "1–30 days late", "31–60 days late", "Over 60 days", "In grace", "No schedule"], cls = ["p-ok", "p-warn", "p-bad", "p-bad", "", ""];
+  const counts = B.map(b => L.filter(l => bucket(l) === b));
+  const now = new Date(), months = Array.from({ length: 6 }, (_, i) => new Date(now.getFullYear(), now.getMonth() - 5 + i, 1));
+  const series = months.map(m => {
+    const exp = L.reduce((a, l) => { const x = sched(l); if (!x) return a; const k = new Date(m.getFullYear(), m.getMonth(), DAY()); return a + (k >= x.first && k <= x.last ? x.monthly : 0); }, 0);
+    const rec = D.pa.filter(p => p["Source"] !== "Opening balance").reduce((a, p) => { const d = parseDate(p["Date"]); return a + (d && d.getFullYear() === m.getFullYear() && d.getMonth() === m.getMonth() ? num(p["Amount (KES)"]) : 0); }, 0);
+    return { label: MON[m.getMonth()], exp, rec };
+  });
+  const mx = Math.max(1, ...series.map(s => Math.max(s.exp, s.rec)));
+  const chart = `<svg class="chart" viewBox="0 0 640 220" role="img" aria-label="Expected versus received repayments per month">
+    ${[0, .5, 1].map(f => `<line x1="48" x2="632" y1="${190 - f * 160}" y2="${190 - f * 160}" class="grid"/><text x="42" y="${194 - f * 160}" text-anchor="end" class="ax">${Math.round(mx * f / 1000)}k</text>`).join("")}
+    ${series.map((s, i) => { const x = 62 + i * 96, he = s.exp / mx * 160, hr = s.rec / mx * 160; return `<rect x="${x}" y="${190 - he}" width="30" height="${he}" class="b-exp"><title>${s.label}: expected ${ksh(s.exp)}</title></rect><rect x="${x + 34}" y="${190 - hr}" width="30" height="${hr}" class="b-rec"><title>${s.label}: received ${ksh(s.rec)}</title></rect><text x="${x + 32}" y="210" text-anchor="middle" class="ax">${s.label}</text>`; }).join("")}
+  </svg>`;
+  return `
+  <section class="stats">
+    <div class="stat"><div class="l">Open loans</div><div class="v">${open}</div><div class="s">${L.length} on record</div></div>
+    <div class="stat"><div class="l">Lent</div><div class="v">${ksh(lent)}</div><div class="s">at 0% interest</div></div>
+    <div class="stat"><div class="l">Repaid</div><div class="v">${ksh(repaid)}</div><div class="s">${lent ? Math.round(repaid / lent * 100) : 0}% of lent</div></div>
+    <div class="stat"><div class="l">Outstanding</div><div class="v">${ksh(out)}</div><div class="s">${ksh(arr)} in arrears</div></div>
+    <div class="stat ${par > .25 ? "alert" : ""}"><div class="l">Portfolio at risk</div><div class="v">${Math.round(par * 100)}%</div><div class="s">${ksh(risk)} lagging or in arrears</div></div>
+  </section>
+  <div class="split">
+  <section class="panel"><h2>Room to lend${vote ? " at the " + esc(fmtD(vote)) + " vote" : " at the next vote"}</h2><p class="lede">Cash, reserve and vote date are set on the Sheet sync tab${cash ? "" : ". Cash in fund is not filled in yet"}.</p>
+    <dl class="ledger"><dt>Cash in the fund</dt><dd>${cash ? ksh(cash) : "not filled in"}</dd><dt>Investor contributions per month</dt><dd>+ ${ksh(contrib)}</dd><dt>Repayments due this month</dt><dd>+ ${ksh(dueRepay)}</dd><dt>Reserve held back</dt><dd>− ${ksh(reserve)}</dd><dt class="tot">Available to lend</dt><dd class="tot">${cash ? ksh(avail) : "fill in cash first"}</dd></dl></section>
+  <section class="panel"><h2>How late are the loans</h2><p class="lede">Days past the next unpaid due date, from each loan's schedule (due on day ${DAY()} of the month).</p>
+    <div class="buckets">${B.map((b, i) => `<div class="bk"><span class="pill ${cls[i]}">${b}</span><b>${counts[i].length}</b><span class="meta">${counts[i].map(l => esc(String(l["Name"]).split(" ")[0])).join(", ") || "—"}</span></div>`).join("")}</div></section>
+  </div>
+  <section class="panel"><h2>Expected and received per month</h2><p class="lede">Instalments due according to the schedules, against payments recorded for that month. Opening balances are left out.</p>
+    <div class="legend"><span><i class="b-exp"></i>Expected</span><span><i class="b-rec"></i>Received</span></div>${chart}</section>
+  ${al.length ? `<section class="panel"><h2>Needs the committee's attention</h2><div class="alerts">${al.map(a => `<div class="al ${a[0]}"><div class="grow"><b>${a[1]}</b>${a[2]}</div><a href="#${a[3]}" class="pill">${a[4]}</a></div>`).join("")}</div></section>` : `<section class="panel"><div class="al ok"><div class="grow"><b>Nothing needs attention</b>All loans have terms and mentors.</div></div></section>`}
+  <section class="panel"><h2>Loan book</h2><p class="lede">Balances are worked out from the recorded payments.</p>
+  <div class="btns" style="margin-bottom:12px"><button type="button" data-act="export-book">Export loan book (CSV)</button></div>
+  <div class="tbl"><table><thead><tr><th>Loan</th><th>Borrower</th><th>Mentor</th><th class="num">Lent</th><th class="num">Repaid</th><th class="num">Outstanding</th><th>Next due</th><th>Status</th></tr></thead><tbody>
+  ${L.map(l => { const x = sched(l); const nd = l["Status"] === "Repaid" ? "Repaid" : x ? (x.nextDue ? fmtD(x.nextDue) + (x.daysLate ? ` · <b class="late">${x.daysLate} days late</b>` : "") : "—") : `<i class="meta">no schedule</i>`; return `<tr><td class="mono">${esc(l["Loan ID"])}</td><td>${esc(l["Name"])}<div class="meta">${esc(l["Investment item"])}</div></td><td>${esc(l["Mentor"] || "—")}</td><td class="num">${l["Amount (KES)"] !== "" && l["Amount (KES)"] != null ? ksh(num(l["Amount (KES)"])) : "?"}</td><td class="num">${ksh(num(l["Actual repaid (KES)"]))}</td><td class="num">${l["Outstanding (KES)"] !== "" ? ksh(num(l["Outstanding (KES)"])) : "—"}</td><td>${nd}</td><td>${statusPill(l["Status"])}</td></tr>`; }).join("")}
+  </tbody></table></div></section>`;
+}
+
+function vAnalysis(){
+  const L = D.lo, t = k => num(sv(k));
+  const repaid = L.reduce((a, l) => a + num(l["Actual repaid (KES)"]), 0);
+  const out = L.reduce((a, l) => a + num(l["Outstanding (KES)"]), 0);
+  const risk = L.filter(l => l["Status"] === "Lagging" || l["Status"] === "Arrears").reduce((a, l) => a + num(l["Outstanding (KES)"]), 0);
+  const par = out ? risk / out : 0, y = new Date().getFullYear();
+  const appsYear = D.ap.filter(a => { const d = parseDate(a["Applied"]); return d && d.getFullYear() === y; }).length;
+  const donors = D.co.reduce((a, c) => a + num(c["Amount (KES)"]), 0);
+  const succ = L.filter(l => l["Status"] === "Repaid").length;
+  const per = D.me.map(m => ({ name: m["Full name"] || m["Short name"], n: L.filter(l => l["Mentor"] === m["Short name"] && OPEN.includes(l["Status"])).length })).sort((a, b) => b.n - a.n);
+  const openL = L.filter(l => OPEN.includes(l["Status"])), mentored = openL.filter(l => l["Mentor"] && l["Mentor"] !== "TBA").length;
+  const judged = L.filter(l => ["On track", "Lagging", "Arrears"].includes(l["Status"])), onSched = judged.filter(l => l["Status"] === "On track").length;
+  const down = (v, goal) => v <= goal ? 1 : goal / v, tgtSched = pct(sv("Target loans on schedule (%)")) || .9, maxPar = pct(sv("Max portfolio at risk (%)")) || .1;
+  const K = [
+    ["Applications received in " + y, String(appsYear), "Target " + (t("Target applications 2026") || 40), `${D.ap.length} on record in total; ${D.ap.length - appsYear} have no ${y} date`, appsYear / (t("Target applications 2026") || 40)],
+    ["Funds received from donors", ksh(donors), "Target " + ksh(t("Target donor funds 2026 (KES)") || 750000), D.co.length ? D.co.length + " contributions recorded" : "No contributions recorded yet: use the Investors tab", donors / (t("Target donor funds 2026 (KES)") || 750000)],
+    ["Repaid by borrowers", ksh(repaid), "Target " + ksh(t("Target repaid by borrowers 2026 (KES)") || 350000), ksh(out) + " still outstanding", repaid / (t("Target repaid by borrowers 2026 (KES)") || 350000)],
+    ["Borrowers who repaid in full", String(succ), "Target " + (t("Target fully repaid borrowers 2026") || 6), "of " + L.length + " loans", succ / (t("Target fully repaid borrowers 2026") || 6)],
+    ["Busiest mentor", per[0] ? per[0].name : "—", (per[0] ? per[0].n : 0) + " borrowers · cap " + (t("Max borrowers per mentor") || 4), mentored + " of " + openL.length + " open loans have a mentor", openL.length ? mentored / openL.length : 1],
+    ["Loans on schedule", judged.length ? Math.round(onSched / judged.length * 100) + "%" : "—", "Target " + Math.round(tgtSched * 100) + "%", "judged on " + judged.length + " loans with a running schedule", judged.length ? (onSched / judged.length) / tgtSched : 0],
+    ["Default rate", "0%", "Target under " + Math.round((pct(sv("Max default rate (%)")) || .03) * 100) + "% of lent money written off", "No write-offs recorded", 1],
+    ["Portfolio at risk", Math.round(par * 100) + "%", "Target under " + Math.round(maxPar * 100) + "%", ksh(risk) + " behind schedule", down(par, maxPar)]
+  ];
+  return `<section class="panel"><h2>Where we stand against the year</h2><p class="lede">Eight numbers the committee holds itself to in ${y}. Targets are set on the Sheet sync tab and are proposals until the committee confirms them.</p>
+  <div class="kpis">${K.map(k => `<div class="kpi ${k[4] >= 1 ? "done" : ""}"><div class="l">${esc(k[0])}</div><div class="v">${esc(k[1])}</div>${bar(k[4])}<div class="meta"><b>${esc(k[2])}</b> · ${Math.round(Math.min(1, k[4]) * 100)}%</div><div class="meta">${esc(k[3])}</div></div>`).join("")}</div></section>`;
+}
+
+/* one-pager */
+const OP = {};
+function formFor(a){ const id = digits(a["ID number"]), ph = digits(a["Phone (M-PESA)"]).slice(-9); return formApps().filter(f => (id && digits(f.id) === id) || (ph.length === 9 && digits(f.phone).slice(-9) === ph)).pop() || null; }
+function opFacts(a){ const f = formFor(a); return { reference: a["DES-nr"], status: a["Status"], applied: a["Applied"], applicant: a["Name"], lives_or_trades_in: a["Location"], business: a["Business"], sector: a["Sector"], requested_ksh: num(a["Requested (KES)"]) || null, committee_notes: a["Notes"], form: f ? Object.fromEntries(f.fields.map(x => [x[0], x[1].slice(0, 900)])) : null }; }
+function opOffline(x){
+  const first = String(x.applicant).split(" ")[0], f = x.form || {}, risks = [], strengths = [];
+  if (!x.form) risks.push("No form answers on file: read the application document in the folder");
+  if (f["Years of operation"]) strengths.push("Trading: " + f["Years of operation"].slice(0, 60));
+  if (f["Investment breakdown"]) strengths.push("Gives a cost breakdown"); else risks.push("No cost breakdown");
+  if (!f["Repayment plan"]) risks.push("No repayment plan given");
+  return { headline: (x.business || "Loan request") + (x.lives_or_trades_in ? " · " + x.lives_or_trades_in : ""), idea: f["Business activity"] || f["How the loan grows the business"] || "", impact: f["How the loan grows the business"] || "", strengths: strengths.slice(0, 3), risks: risks.slice(0, 3), questions: ["What happens to the repayment in a slow month?", "Can a committee member see the business before the vote?", "Who will mentor " + first + "?"] };
+}
+async function buildOnePager(des){
+  const a = D.ap.find(x => x["DES-nr"] === des); if (!a) return;
+  const x = opFacts(a); OP[des] = { status: "loading" }; render();
+  let s = null; try { s = await window.claude.use("sample"); } catch (e) {}
+  if (!s) { OP[des] = { status: "done", data: opOffline(x), msg: "Claude is not available in this view, so this is a plain rule-based summary." }; render(); return; }
+  const prompt = ["You are preparing a one-page briefing slide for the lending committee of D.E. SACCO, a small zero-interest savings and credit co-operative in Kenya that lends to small traders.",
+    "Below is one loan application, copied from the applicant's own form and the committee's database. Write the narrative parts of the slide.",
+    "Rules: use only the facts given; never invent numbers, dates or people; plain British English; short, concrete sentences; refer to the applicant by first name; do not mention ID numbers or phone numbers.",
+    'Reply with only a JSON object: {"headline": "max 12 words: what the loan does for the business", "idea": "2-3 sentences: the business today and what the loan changes", "impact": "1-2 sentences: the expected effect on income", "strengths": ["max 3 short points"], "risks": ["max 3 short points"], "questions": ["max 3 questions to ask before the vote"]}',
+    "", "Application:", JSON.stringify(x, null, 1)].join("\n");
+  try {
+    const d = await s.json(prompt, { modelTier: "default" });
+    const L = (v, n) => (Array.isArray(v) ? v : []).map(t => String(t || "").trim()).filter(Boolean).slice(0, n);
+    OP[des] = { status: "done", data: { headline: String(d.headline || ""), idea: String(d.idea || ""), impact: String(d.impact || ""), strengths: L(d.strengths, 3), risks: L(d.risks, 3), questions: L(d.questions, 3) } };
+  } catch (e) {
+    OP[des] = { status: "done", data: opOffline(x), msg: e && e.code === "not_granted" ? "Claude was not allowed for this page, so this is a plain rule-based summary." : e && e.code === "rate_limited" ? "Claude is busy right now; this is a plain summary. Try again in a minute." : "Claude could not write the summary; this is a plain rule-based version." };
+  }
+  render();
+}
+function opHtml(a, d){
+  const li = arr => arr.length ? "<ul>" + arr.map(t => "<li>" + esc(t) + "</li>").join("") + "</ul>" : "<p>—</p>";
+  return `<div class="op"><div class="op-head"><div><div class="eyebrow">D.E. SACCO · Loan application ${esc(a["DES-nr"])}</div><h3>${esc(a["Name"])}</h3><p class="op-hl">${esc(d.headline)}</p></div><div class="op-req"><span>Requested</span><b>${a["Requested (KES)"] ? ksh(num(a["Requested (KES)"])) : "—"}</b><span>${esc(a["Status"])}</span></div></div>
+  <div class="op-grid"><div><h4>The business</h4><p>${esc(a["Business"])}${a["Location"] ? " · " + esc(a["Location"]) : ""}</p><h4>The idea</h4><p>${esc(d.idea)}</p><h4>Expected impact</h4><p>${esc(d.impact)}</p></div>
+  <div><h4>Strengths</h4>${li(d.strengths)}<h4>Risks</h4>${li(d.risks)}<h4>Ask before the vote</h4>${li(d.questions)}</div></div></div>`;
+}
+function opBlock(a){
+  const o = OP[a["DES-nr"]];
+  if (!o) return `<button type="button" data-act="op" data-des="${esc(a["DES-nr"])}">Make one-pager</button>`;
+  if (o.status === "loading") return `<p class="hint">Writing the one-pager…</p>`;
+  return `${o.msg ? `<p class="warn-text">${esc(o.msg)}</p>` : ""}${opHtml(a, o.data)}<div class="btns"><button type="button" data-act="op" data-des="${esc(a["DES-nr"])}">Rebuild</button><button type="button" data-act="op-dl" data-des="${esc(a["DES-nr"])}">Download slide</button></div>`;
+}
+
+function vApplications(){
+  const fresh = formApps().filter(a => !isImported(a));
+  const queue = D.ap.filter(a => a["Status"] === "Pending" || a["Status"] === "Under review");
+  const accepted = D.ap.filter(a => a["Status"] === "Accepted" && !D.lo.some(l => l["DES-nr"] === a["DES-nr"]));
+  return `
+  <section class="panel"><h2>New from the Google Form</h2><p class="lede">Applications sent through the form that are not in the queue yet. New form answers arrive here after a Sheet sync.</p>
+  ${fresh.length ? `<div class="cards">${fresh.map((a, i) => `
+    <form class="card" data-act="import" data-i="${i}">
+      <div class="top"><h3>${esc(a.name || "Name not given")}</h3><span class="meta">sent ${esc(a.ts)}</span></div>
+      <div class="meta">${esc(a.business)} · ${esc(a.location)} · phone <span class="mono">${esc(a.phone || "—")}</span> · ID <span class="mono">${esc(a.id || "—")}</span></div>
+      <div class="meta">Asked for: “${esc(a.amountText)}”</div>
+      <details><summary>Read the full application</summary><dl class="qa">${a.fields.map(f => `<dt>${esc(f[0])}</dt><dd>${esc(f[1])}</dd>`).join("")}</dl></details>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;align-items:end">
+        <label>Requested (KES)<input id="imp-amt-${i}" name="amount" type="number" min="0" step="100" value="${esc(parseAmount(a.amountText))}"></label>
+        <label>Sector<select id="imp-sec-${i}" name="sector"><option></option><option>Agriculture</option><option>Services</option><option>Retail</option><option>Logistics</option><option>Food & hospitality</option><option>Other</option></select></label>
+        <div class="btns"><button class="primary" type="submit">Add to queue</button></div>
+      </div>
+    </form>`).join("")}</div>` : `<div class="empty">No new form applications.</div>`}
+  </section>
+  <section class="panel"><h2>Committee queue</h2><p class="lede">Pending and under review. The application documents are in each applicant's folder in <a href="${DRIVE_URL}" target="_blank" rel="noopener">01 Applicants</a>.</p>
+  ${queue.length ? `<div class="cards">${queue.map(a => `
+    <div class="card">
+      <div class="top"><h3><span class="mono">${esc(a["DES-nr"])}</span> ${esc(a["Name"])}</h3>${statusPill(a["Status"])}<span class="amt">${a["Requested (KES)"] ? ksh(num(a["Requested (KES)"])) : "amount unknown"}</span></div>
+      <div class="meta">${esc(a["Business"])}${a["Location"] ? " · " + esc(a["Location"]) : ""}${a["Applied"] ? " · applied " + esc(dd(a["Applied"])) : ""}</div>
+      ${a["Notes"] ? `<p class="hint">${esc(a["Notes"])}</p>` : ""}
+      <div class="btns">
+        ${a["Status"] !== "Under review" ? `<button type="button" data-act="status" data-des="${esc(a["DES-nr"])}" data-s="Under review">Mark under review</button>` : ""}
+        <button type="button" data-act="status" data-des="${esc(a["DES-nr"])}" data-s="Withdrawn">Applicant withdrew</button>
+      </div>
+      <div>${opBlock(a)}</div>
+      <details><summary>Record the committee decision</summary>
+      <form class="grid" data-act="decide" data-des="${esc(a["DES-nr"])}" style="margin-top:10px">
+        <label>Outcome<select id="d-out-${esc(a["DES-nr"])}" name="outcome" required><option value="">Choose…</option><option>Funded</option><option>Funded with changes</option><option>Sent back</option><option>Declined</option></select></label>
+        <label>Amount (KES)<input id="d-amt-${esc(a["DES-nr"])}" name="amount" type="number" min="0" value="${esc(num(a["Requested (KES)"]) || "")}"></label>
+        <label>Votes<input id="d-votes-${esc(a["DES-nr"])}" name="votes" placeholder="8 for · 1 against · 1 abstain"></label>
+        <label class="wide">Terms or reason<input id="d-terms-${esc(a["DES-nr"])}" name="terms" placeholder="e.g. 10 × KSh 4,300 from 20 Jan 2027, or what is missing"></label>
+        <div class="btns"><button class="primary" type="submit">Save decision</button></div>
+      </form></details>
+    </div>`).join("")}</div>` : `<div class="empty">The queue is empty.</div>`}
+  </section>
+  <section class="panel"><h2>Accepted, no loan yet</h2><p class="lede">Create the loan once the agreement is signed. A loan cannot enter the book without a schedule.</p>
+  ${accepted.length ? `<div class="cards">${accepted.map(a => `<div class="card"><div class="top"><h3><span class="mono">${esc(a["DES-nr"])}</span> ${esc(a["Name"])}</h3><span class="amt">${a["Requested (KES)"] ? ksh(num(a["Requested (KES)"])) : ""}</span></div><div class="meta">${esc(a["Business"])}</div><div class="btns"><a class="pill p-ok" href="#loans" data-prefill="${esc(a["DES-nr"])}">Create loan</a></div></div>`).join("")}</div>` : `<div class="empty">Every accepted applicant has a loan.</div>`}
+  </section>`;
+}
+
+function vLoans(){
+  const nt = needsTerms(), pre = vLoans.prefill || "";
+  const cands = D.ap.filter(a => ["Accepted", "Active", "Under review", "Pending"].includes(a["Status"]));
+  return `
+  <section class="panel"><h2>Loans without repayment terms</h2><p class="lede">Copy the amount, start month, term and monthly payment from the signed loan agreement. The start month is the month the money was handed over; the grace period is the number of months until the first payment.</p>
+  ${nt.length ? `<div class="cards">${nt.map(l => `
+    <form class="card" data-act="terms" data-id="${esc(l["Loan ID"])}">
+      <div class="top"><h3><span class="mono">${esc(l["Loan ID"])}</span> ${esc(l["Name"])}</h3>${statusPill(l["Status"])}</div>
+      ${l["Notes"] ? `<p class="hint">${esc(l["Notes"])}</p>` : ""}
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;align-items:end">
+        <label>Amount (KES)<input id="t-amt-${esc(l["Loan ID"])}" name="amount" type="number" min="0" step="1" value="${esc(num(l["Amount (KES)"]) || "")}" required></label>
+        <label>Start month<input id="t-start-${esc(l["Loan ID"])}" name="start" type="month" required></label>
+        <label>Grace (months)<input id="t-grace-${esc(l["Loan ID"])}" name="grace" type="number" min="0" max="12" value="1" required></label>
+        <label>Term (months)<input id="t-term-${esc(l["Loan ID"])}" name="term" type="number" min="1" max="60" required></label>
+        <label>Monthly (KES)<input id="t-mon-${esc(l["Loan ID"])}" name="monthly" type="number" min="1" step="1" required></label>
+        <div class="btns"><button class="primary" type="submit">Save terms</button></div>
+      </div>
+      <p class="warn-text" data-check></p>
+    </form>`).join("")}</div>` : `<div class="empty">Every loan has repayment terms.</div>`}
+  </section>
+  <section class="panel"><h2>New loan</h2><p class="lede">Use this after the agreement is signed and the money or goods are handed over.</p>
+  <form class="grid" data-act="newloan">
+    <label class="wide">Borrower<select id="nl-des" name="des" required><option value="">Choose…</option>${cands.map(a => `<option value="${esc(a["DES-nr"])}" ${a["DES-nr"] === pre ? "selected" : ""}>${esc(a["DES-nr"])} · ${esc(a["Name"])} · ${esc(a["Status"])}</option>`).join("")}</select></label>
+    <label>Investment item<input id="nl-item" name="item" required></label>
+    <label>Category<select id="nl-cat" name="cat"><option>Tools and equipment</option><option>Working capital</option><option>Stock</option><option>Premises</option><option>Transport asset financing</option><option>Skills and certification</option><option>Agriculture</option></select></label>
+    <label>Mentor<select id="nl-mentor" name="mentor">${mentorOptions("")}</select></label>
+    <label>Amount (KES)<input id="nl-amt" name="amount" type="number" min="1" required></label>
+    <label>Start month<input id="nl-start" name="start" type="month" required></label>
+    <label>Grace (months)<input id="nl-grace" name="grace" type="number" min="0" value="1" required></label>
+    <label>Term (months)<input id="nl-term" name="term" type="number" min="1" required></label>
+    <label>Monthly (KES)<input id="nl-mon" name="monthly" type="number" min="1" required></label>
+    <label class="wide">Notes<input id="nl-note" name="note" placeholder="e.g. agreement signed 17 Nov 2026, photos in the applicant folder"></label>
+    <div class="btns"><button class="primary" type="submit">Create loan</button></div>
+  </form></section>`;
+}
+
+function vPayments(){
+  const recent = D.pa.slice().reverse().slice(0, 40);
+  return `
+  <div class="split">
+  <section class="panel"><h2>Record a payment</h2><p class="lede">One line per M-PESA transaction on the SACCO phone. Save the monthly statement in <a href="${PAY_URL}" target="_blank" rel="noopener">02 Payments</a>.</p>
+  <form class="grid" data-act="payment">
+    <label>Date<input id="p-date" name="date" type="date" value="${today()}" required></label>
+    <label>M-PESA code<input id="p-code" name="code" class="mono" placeholder="SFL9V3WX55" autocomplete="off"></label>
+    <label>Amount (KES)<input id="p-amt" name="amount" type="number" min="1" required></label>
+    <label>From phone<input id="p-phone" name="phone" class="mono" placeholder="07XX XXX XXX"></label>
+    <label class="wide">Loan<select id="p-loan" name="loan" required>${loanOptions("")}</select></label>
+    <p class="hint wide" id="p-match"></p>
+    <label>Source<select id="p-src" name="source"><option>M-PESA SACCO</option><option>M-PESA other number</option><option>Cash</option><option>Bank</option></select></label>
+    <label>Statement file<input id="p-file" name="file" placeholder="2026-11 MPESA statement.pdf"></label>
+    <label class="wide">Note<input id="p-note" name="note"></label>
+    <div class="btns"><button class="primary" type="submit">Save payment</button></div>
+  </form></section>
+  <section class="panel"><h2>Recent payments</h2><p class="lede">Newest first. A repeated M-PESA code is flagged.</p>
+  ${recent.length ? `<div class="tbl"><table><thead><tr><th>Date</th><th>Borrower</th><th>Code</th><th class="num">Amount</th><th>Source</th></tr></thead><tbody>${recent.map(p => `<tr><td>${esc(dd(p["Date"]))}</td><td>${esc(p["Name"])}<div class="meta mono">${esc(p["Loan ID"])}</div></td><td class="mono">${esc(p["M-PESA code"] || "—")}${p["Check"] ? ` <span class="pill p-bad">${esc(p["Check"])}</span>` : ""}</td><td class="num">${ksh(num(p["Amount (KES)"]))}</td><td>${esc(p["Source"])}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">No payments recorded yet.</div>`}
+  </section></div>`;
+}
+
+function parseStatement(text){
+  const out = [];
+  String(text).split(/\r?\n/).forEach(line => {
+    const codeM = line.match(/\b(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])[A-Z0-9]{10}\b/); if (!codeM) return;
+    const amtM = line.match(/\b\d{1,3}(?:,\d{3})*\.\d{2}\b/) || line.match(/(?:KES|Ksh|KSh)\s?([\d,]+)/i); if (!amtM) return;
+    const amount = num(amtM[1] || amtM[0]); if (!amount) return;
+    const phM = line.match(/(?:\+?254|\b0)([17]\d{8})\b/); const phone = phM ? "0" + phM[1] : "";
+    const dM = line.match(/\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\/\d{1,2}\/\d{4}\b/); const d = dM ? parseDate(dM[0]) : null;
+    out.push({ code: codeM[0], amount, phone, date: d ? iso(d) : today(), raw: line.trim().slice(0, 200) });
+  });
+  return out;
+}
+function matchLine(m){
+  const known = D.pa.some(p => String(p["M-PESA code"]).toUpperCase() === m.code);
+  let ap = null, how = "No match";
+  if (m.phone) ap = D.ap.find(a => digits(a["Phone (M-PESA)"]).slice(-9) === digits(m.phone).slice(-9));
+  if (!ap) { const up = m.raw.toUpperCase(); ap = D.ap.find(a => { const parts = String(a["Name"]).toUpperCase().split(/\s+/).filter(w => w.length > 3); return parts.length >= 2 && parts.filter(w => up.includes(w)).length >= 2; }); if (ap) how = "Name matches"; }
+  const loans = ap ? D.lo.filter(l => l["DES-nr"] === ap["DES-nr"] && l["Status"] !== "Repaid") : [];
+  const loan = loans.length === 1 ? loans[0] : null;
+  if (ap && how === "No match") how = loan && num(loan["Monthly payment (KES)"]) === m.amount ? "Phone and amount match" : "Phone matches";
+  return { known, ap, loan, how };
+}
+function vReconcile(){
+  const lines = vReconcile.lines || [];
+  return `<section class="panel"><h2>Match an M-PESA statement to the book</h2><p class="lede">Open the statement of the SACCO phone, copy its transaction lines and paste them below. Each line is matched on phone number and amount. Nothing is saved until you press Post on a line.</p>
+  <form class="grid" data-act="parse">
+    <label class="wide">Statement lines<textarea id="r-text" name="text" style="min-height:120px" placeholder="TK31AB2XYZ 2026-11-03 10:12 Funds received from 254712345678 JOHN DOE 3,000.00">${esc(vReconcile.text || "")}</textarea></label>
+    <label>Statement file<input id="r-file" name="file" placeholder="2026-11 MPESA statement.pdf" value="${esc(vReconcile.file || "")}"></label>
+    <div class="btns"><button class="primary" type="submit">Match lines</button></div>
+  </form></section>
+  ${vReconcile.parsed ? `<section class="panel"><h2>${lines.length} transactions found</h2>
+  ${lines.length ? `<div class="cards">${lines.map((m, i) => { const x = matchLine(m); const c = x.known || x.how === "Phone and amount match" ? "p-ok" : x.how === "No match" ? "p-bad" : "p-warn"; return `
+    <form class="card" data-act="post" data-i="${i}">
+      <div class="top"><h3 class="amt">${ksh(m.amount)}</h3><span class="pill ${c}">${x.known ? "Already recorded" : esc(x.how)}</span><span class="meta mono">${esc(m.code)} · ${esc(m.date)}${m.phone ? " · " + esc(m.phone) : ""}</span></div>
+      <div class="meta mono" style="overflow-wrap:anywhere">${esc(m.raw)}</div>
+      ${x.known ? "" : `<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="flex:1;min-width:200px">Loan<select id="r-loan-${i}" name="loan" required>${loanOptions(x.loan ? x.loan["Loan ID"] : "")}</select></label><button class="primary" type="submit">Post</button></div>`}
+    </form>`; }).join("")}</div>` : `<div class="empty">No transaction lines recognised. A line needs a 10-character M-PESA code and an amount such as 3,000.00.</div>`}</section>` : ""}`;
+}
+
+function vReminders(){
+  const numS = sv("SACCO M-PESA number") || "the SACCO number";
+  const now = new Date(); now.setHours(0, 0, 0, 0);
+  const items = [];
+  D.lo.forEach(l => {
+    const x = sched(l); if (!x || !x.nextDue || l["Status"] === "Repaid") return;
+    const first = String(l["Name"]).split(" ")[0], days = Math.round((x.nextDue - now) / 864e5), phone = phoneOf(l);
+    if (x.daysLate > 0) items.push({ k: 0, when: x.daysLate + " days late", l, phone, channel: "SMS, and tell the mentor",
+      text: `Hi ${first}, we have not received your D.E. SACCO instalment of ${ksh(x.monthly)} that was due on ${fmtD(x.nextDue)}. Please pay to ${numS} (reference ${l["Loan ID"]}) or call your mentor today so we can agree a plan.` });
+    else if (days <= 7) items.push({ k: 1, when: days === 0 ? "Due today" : "Due in " + days + " days", l, phone, channel: "WhatsApp",
+      text: `Hi ${first}, a reminder that your D.E. SACCO instalment of ${ksh(x.monthly)} is due on ${fmtD(x.nextDue)}. Please pay to ${numS} with reference ${l["Loan ID"]}. Thank you!` });
+  });
+  items.sort((a, b) => a.k - b.k);
+  return `<section class="panel"><h2>Nobody should be surprised by a due date</h2><p class="lede">Borrowers who are late, or due within 7 days. The app cannot send messages by itself: copy the text and send it from the SACCO phone. Late payers: also tell their mentor (or the chair when there is none).</p>
+  ${items.length ? `<div class="cards">${items.map((r, i) => `<div class="card"><div class="top"><h3>${esc(r.l["Name"])}</h3><span class="pill ${r.k ? "p-warn" : "p-bad"}">${esc(r.when)}</span><span class="meta">${esc(r.channel)}${r.l["Mentor"] ? " · mentor " + esc(r.l["Mentor"]) : " · no mentor"}</span></div>
+    <div class="meta">Phone: <span class="mono sel">${esc(r.phone || "not on file")}</span></div>
+    <div class="msg" id="msg-${i}">${esc(r.text)}</div><div class="btns"><button type="button" data-act="copy" data-t="msg-${i}">Copy message</button></div></div>`).join("")}</div>` : `<div class="empty">No borrower is late or due in the next 7 days. Loans without a schedule cannot get reminders: add their terms on the Loans tab.</div>`}
+  </section>`;
+}
+
+function vMentors(){
+  const nm = noMentor(), recent = D.ch.slice().reverse().slice(0, 25);
+  return `
+  <section class="panel"><h2>Who looks after whom</h2><div class="tbl"><table><thead><tr><th>Mentor</th><th>Role</th><th class="num">Open loans</th><th class="num">Lagging or arrears</th><th>Borrowers</th></tr></thead><tbody>
+  ${D.me.map(m => { const mine = D.lo.filter(l => l["Mentor"] === m["Short name"] && OPEN.includes(l["Status"])); return `<tr><td><b>${esc(m["Full name"] || m["Short name"])}</b><div class="meta">${esc(m["Short name"])}</div></td><td>${esc(m["Role"])}</td><td class="num">${esc(m["Open loans"])}</td><td class="num">${esc(m["Loans lagging or in arrears"])}</td><td>${mine.map(l => esc(l["Name"])).join(", ") || "—"}</td></tr>`; }).join("")}
+  </tbody></table></div></section>
+  <section class="panel"><h2>Open loans without a mentor</h2>
+  ${nm.length ? `<div class="cards">${nm.map(l => `<form class="card" data-act="mentor" data-id="${esc(l["Loan ID"])}"><div class="top"><h3><span class="mono">${esc(l["Loan ID"])}</span> ${esc(l["Name"])}</h3>${statusPill(l["Status"])}</div><div style="display:flex;gap:10px;flex-wrap:wrap;align-items:end"><label style="flex:1;min-width:180px">Mentor<select id="m-${esc(l["Loan ID"])}" name="mentor" required>${mentorOptions("")}</select></label><button class="primary" type="submit">Assign</button></div></form>`).join("")}</div>` : `<div class="empty">Every open loan has a mentor.</div>`}
+  </section>
+  <div class="split">
+  <section class="panel"><h2>Log a check-in</h2>
+  <form class="grid" data-act="checkin">
+    <label>Date<input id="c-date" name="date" type="date" value="${today()}" required></label>
+    <label>Mentor<select id="c-mentor" name="mentor" required>${mentorOptions("")}</select></label>
+    <label class="wide">Loan<select id="c-loan" name="loan" required>${loanOptions("")}</select></label>
+    <label class="wide">What was discussed<textarea id="c-note" name="note" required></textarea></label>
+    <label class="wide">Next action<input id="c-next" name="next"></label>
+    <div class="btns"><button class="primary" type="submit">Save check-in</button></div>
+  </form></section>
+  <section class="panel"><h2>Recent check-ins</h2>
+  ${recent.length ? `<div class="cards">${recent.map(c => `<div class="card"><div class="top"><h3>${esc(c["Name"])}</h3><span class="meta">${esc(dd(c["Date"]))} · ${esc(c["Mentor"])}</span></div><div>${esc(c["Note"])}</div>${c["Next action"] ? `<div class="meta">Next: ${esc(c["Next action"])}</div>` : ""}</div>`).join("")}</div>` : `<div class="empty">No check-ins logged yet. Log the first one after a call or visit.</div>`}
+  </section></div>`;
+}
+
+function vDecisions(){
+  const list = D.dec.slice().reverse();
+  return `<section class="panel"><h2>Every decision, who voted, and on what terms</h2><p class="lede">The minute book for lending. Decisions saved on the Applications tab are added here.</p>
+  <div class="btns" style="margin-bottom:12px"><button type="button" data-act="export-log">Export for the treasurer (CSV)</button></div>
+  ${list.length ? `<div class="tbl"><table><thead><tr><th>Date</th><th>Applicant</th><th>Outcome</th><th class="num">Amount</th><th>Terms or reason</th><th>Votes</th><th>Recorded by</th></tr></thead><tbody>${list.map(d => `<tr><td>${esc(dd(d["Date"]))}</td><td>${esc(d["Name"])}<div class="meta mono">${esc(d["DES-nr"])}</div></td><td><span class="pill ${d["Outcome"] === "Declined" ? "p-bad" : d["Outcome"] === "Sent back" ? "p-warn" : "p-ok"}">${esc(d["Outcome"])}</span></td><td class="num">${d["Amount (KES)"] ? ksh(num(d["Amount (KES)"])) : "—"}</td><td>${esc(d["Terms"])}</td><td>${esc(d["Votes"])}</td><td>${esc(d["Recorded by"])}</td></tr>`).join("")}</tbody></table></div>` : `<div class="empty">No decisions recorded yet.</div>`}
+  </section>`;
+}
+
+function vInvestors(){
+  const act = D.inv.filter(i => i["Active"] === "Yes");
+  const monthly = act.reduce((a, i) => a + num(i["Monthly commitment (KES)"]), 0);
+  const recv = D.co.reduce((a, c) => a + num(c["Amount (KES)"]), 0);
+  return `
+  <section class="stats">
+    <div class="stat"><div class="l">Active investors</div><div class="v">${act.length}</div><div class="s">goal ${num(sv("Target investors 2026")) || 140} by end of year</div></div>
+    <div class="stat"><div class="l">Monthly commitments</div><div class="v">${ksh(monthly)}</div><div class="s">goal ${ksh(num(sv("Target monthly recurring (KES)")) || 230000)}</div></div>
+    <div class="stat"><div class="l">Contributions received</div><div class="v">${ksh(recv)}</div><div class="s">${D.co.length} recorded</div></div>
+  </section>
+  <div class="split">
+  <section class="panel"><h2>Record a contribution</h2>
+  <form class="grid" data-act="contrib">
+    <label>Date<input id="i-date" name="date" type="date" value="${today()}" required></label>
+    <label class="wide">Investor<select id="i-inv" name="inv" required><option value="">Choose…</option>${D.inv.map(i => `<option value="${esc(i["Investor ID"])}">${esc(i["Investor ID"])} · ${esc((String(i["First name"] || "") + " " + String(i["Surname"] || "")).trim())}</option>`).join("")}</select></label>
+    <label>Amount<input id="i-amt" name="amount" type="number" min="1" step="0.01" required></label>
+    <label>Currency<select id="i-cur" name="cur"><option>KES</option><option>EUR</option></select></label>
+    <label>Method<select id="i-met" name="method"><option>Bank</option><option>M-PESA</option><option>Cash</option><option>Other</option></select></label>
+    <label class="wide">Note<input id="i-note" name="note"></label>
+    <div class="btns"><button class="primary" type="submit">Save contribution</button></div>
+  </form></section>
+  <section class="panel"><h2>Investors</h2><div class="tbl"><table><thead><tr><th>Investor</th><th>Type</th><th>Introduced by</th><th class="num">Monthly</th></tr></thead><tbody>
+  ${D.inv.map(i => `<tr><td>${esc((String(i["First name"] || "") + " " + String(i["Surname"] || "")).trim())}<div class="meta mono">${esc(i["Investor ID"])}</div></td><td>${esc(i["Type"])} · ${esc(i["Tier"])}</td><td>${esc(i["Introduced by"] || "—")}</td><td class="num">${ksh(num(i["Monthly commitment (KES)"]))}</td></tr>`).join("")}
+  </tbody></table></div></section></div>`;
+}
+
+/* ---------- Google Sheet sync ---------- */
+const SYNC = { log: [] };
+const SETTING_KEYS = ["Cash in fund (KES)", "Reserve (KES)", "Next vote date", "SACCO M-PESA number", "Instalment due day", "EUR per 1 KES", "Target investors 2026", "Target monthly recurring (KES)", "Target applications 2026", "Target donor funds 2026 (KES)", "Target repaid by borrowers 2026 (KES)", "Target fully repaid borrowers 2026", "Max borrowers per mentor", "Target loans on schedule (%)", "Max default rate (%)", "Max portfolio at risk (%)"];
+function vSync(){
+  const counts = COLS.map(c => `${c}: ${(RAW[c] || []).length}`).join(" · ");
+  const empty = D.ap.length === 0 && D.lo.length === 0;
+  const S = D.set;
+  return `
+  ${empty ? `<section class="banner"><h2>The database is still empty</h2><p>Someone whose Google Sheets connection works in this app (Roderick, as the owner) imports the current Google Sheet once. After that everyone works here.</p></section>` : ""}
+  <section class="panel"><h2>Copy between this app and the Google Sheet</h2>
+  <p class="lede">The app's own database is where everyone works. The <a href="${SHEET_URL}" target="_blank" rel="noopener">DE SACCO Database</a> sheet in the Drive is a copy for overview and backup. Changes typed straight into the sheet are overwritten by the next export.</p>
+  <p class="hint">In the database now: ${esc(counts)}.${S._lastExport ? " Last export: " + esc(S._lastExport) + "." : ""}${S._lastImport ? " Last import: " + esc(S._lastImport) + "." : ""}</p>
+  ${mcp ? `<div class="cards" style="margin-top:12px">
+    <div class="card"><div class="top"><h3>Export to the Google Sheet</h3></div><p class="hint">Writes every applicant, loan, payment, investor, contribution, mentor, check-in, decision and setting into the sheet. Formulas in the sheet stay in place. Do this after each committee meeting.</p><div class="btns"><button type="button" class="primary" data-act="sync-export" ${busy ? "disabled" : ""}>Export now</button></div></div>
+    <div class="card"><div class="top"><h3>Fetch new Google Form applications</h3></div><p class="hint">Copies new answers from the application form into the app, so everyone sees them on the Applications tab.</p><div class="btns"><button type="button" data-act="sync-form" ${busy ? "disabled" : ""}>Fetch applications</button></div></div>
+    <div class="card"><div class="top"><h3>Import from the Google Sheet</h3></div><p class="hint">Reads the whole sheet and writes it into the app. Records with the same number are replaced. Use this once at the start, or after someone edited the sheet by hand.</p>
+      <div class="btns">${SYNC.confirmImport ? `<button type="button" class="primary danger" data-act="sync-import" ${busy ? "disabled" : ""}>Yes, replace with the sheet</button><button type="button" data-act="sync-cancel">Cancel</button>` : `<button type="button" data-act="sync-import-ask" ${busy ? "disabled" : ""}>Import from sheet…</button>`}</div></div>
+  </div>` : `<div class="al" style="margin-top:12px"><div class="grow"><b>Syncing needs a working Google Sheets connection</b>Your view of this app cannot use Google Sheets. Ask Roderick to export after meetings, or download a CSV below.</div></div>`}
+  ${SYNC.log.length ? `<div class="alerts" style="margin-top:12px">${SYNC.log.map(l => `<div class="al ${l[0]}"><div class="grow">${esc(l[1])}</div></div>`).join("")}</div>` : ""}
+  </section>
+  <section class="panel"><h2>Fund and targets</h2><p class="lede">Used for "Room to lend", reminders and the Analysis tab.</p>
+  <form class="grid" data-act="settings">
+    ${SETTING_KEYS.map((k, i) => `<label>${esc(k)}<input id="s-${i}" name="${esc(k)}" value="${esc(S[k] ?? "")}"></label>`).join("")}
+    <div class="btns"><button class="primary" type="submit">Save settings</button></div>
+  </form></section>
+  <section class="panel"><h2>Download everything</h2><p class="lede">CSV files anyone can open in Excel or Google Sheets.</p>
+  <div class="btns"><button type="button" data-act="export-book">Loan book</button><button type="button" data-act="export-all" data-c="applicants">Applicants</button><button type="button" data-act="export-all" data-c="payments">Payments</button><button type="button" data-act="export-log">Decisions</button></div></section>`;
+}
+
+const SPEC = {
+  applicants: { tab: "Applicants", cols: "A:P", key: "DES-nr", fields: ["DES-nr", "Name", "Business", "Sector", "Location", "Phone (M-PESA)", "ID number", "Email", "Requested (KES)", "Status", "Applied", "Decision date", "Mentor", null, "Source", "Notes"] },
+  loans: { tab: "Loans", cols: "A:S", key: "Loan ID", fields: ["Loan ID", "DES-nr", null, "Mentor", "Investment item", "Category", "Amount (KES)", "Start month", "Grace (months)", "Term (months)", "Monthly payment (KES)", null, null, null, null, null, null, null, "Notes"] },
+  payments: { tab: "Payments", cols: "A:K", key: null, fields: ["Date", "M-PESA code", "Amount (KES)", "From phone", "Loan ID", null, "Source", "Recorded by", "Statement file", "Note", null] },
+  investors: { tab: "Investors", cols: "A:K", key: "Investor ID", fields: ["Investor ID", "First name", "Surname", "Type", "Tier", "Introduced by", "Monthly commitment (KES)", null, "Start date", "Active", "Notes"] },
+  contributions: { tab: "Contributions", cols: "A:H", key: null, fields: ["Date", "Investor ID", null, "Amount", "Currency", null, "Method", "Note"] },
+  mentors: { tab: "Mentors", cols: "A:F", key: "Short name", fields: ["Short name", "Full name", "Role", "Phone", null, null] },
+  checkins: { tab: "'Check-ins'", cols: "A:F", key: null, fields: ["Date", "Loan ID", null, "Mentor", "Note", "Next action"] },
+  decisions: { tab: "Decisions", cols: "A:I", key: null, fields: ["Date", "DES-nr", null, "Outcome", "Amount (KES)", "Terms", "Votes", "Recorded by", "Note"] }
+};
+const NUMF = ["Requested (KES)", "Amount (KES)", "Grace (months)", "Term (months)", "Monthly payment (KES)", "Amount", "Monthly commitment (KES)"];
+const DATEF = ["Applied", "Decision date", "Start month", "Date", "Start date"];
+const TEXTF = ["Phone (M-PESA)", "ID number", "From phone", "Phone"];
+async function gRead(id, range){ const r = await mcp.callTool(SERVER, "get_values", { spreadsheetId: id, range }, { cache: false }); return (r && r.payload && r.payload.values) || []; }
+async function gWrite(range, values){ await mcp.callTool(SERVER, "update_values", { spreadsheetId: SHEET_ID, range, values }); }
+function syncErr(e){
+  const c = e && e.code;
+  if (c === "server_not_connected") return "Google Sheets is not connected to your claude.ai account (Settings → Connectors).";
+  if (c === "needs_reauth") return "Your Google Sheets connection expired. Reconnect it in claude.ai Settings → Connectors.";
+  if (c === "approval_required" || c === "not_in_manifest" || c === "consent_required") return "This page needs your permission to use Google Sheets. Try again and choose Allow.";
+  if (c === "tool_error") return "Google Sheets refused the request. Check that your Google account can open the DE SACCO Database sheet.";
+  return "The sync stopped (" + (c || (e && e.message) || "unknown") + "). Nothing after this point was copied.";
+}
+async function syncImport(){
+  const log = (k, t) => { SYNC.log.push([k, t]); render(); };
+  for (const [c, s] of Object.entries(SPEC)) {
+    const v = await gRead(SHEET_ID, `${s.tab}!${s.cols}`);
+    const rows = v.slice(1).filter(r => r.some(x => String(x ?? "").trim() !== ""));
+    let n = 0;
+    for (let i = 0; i < rows.length; i++) {
+      const r = rows[i], doc = {};
+      s.fields.forEach((f, j) => { if (!f) return; let x = r[j] ?? ""; if (NUMF.includes(f)) x = String(x).trim() === "" ? "" : num(x); else if (DATEF.includes(f)) { const d = parseDate(x); x = d ? iso(d) : ""; } else x = String(x); doc[f] = x; });
+      const id = s.key ? safeId(doc[s.key]) : (c === "payments" && doc["M-PESA code"] ? safeId(doc["M-PESA code"]) : "imp-" + (i + 2));
+      if (!id) continue;
+      await put(c, id, doc); n++;
+    }
+    log("ok", `${s.tab.replace(/'/g, "")}: ${n} records imported.`);
+  }
+  const st = await gRead(SHEET_ID, "Settings!A2:B");
+  const set = Object.assign({}, D.set); st.forEach(r => { if (r[0]) set[r[0]] = r[1] ?? ""; });
+  set._lastImport = new Date().toLocaleString("en-GB") + (me() ? " by " + me() : "");
+  await db.doc("settings/main").set(set);
+  log("ok", "Settings imported.");
+  await syncForm();
+}
+async function syncForm(){
+  const v = await gRead(FORM_ID, "'Form Responses 1'!A1:AH");
+  const have = new Set((RAW.form || []).map(f => num(f.row)));
+  let n = 0;
+  for (let i = 1; i < v.length; i++) { if (have.has(i + 1) || !v[i].some(x => String(x ?? "").trim())) continue; await put("form", "r" + (i + 1), { row: i + 1, r: v[i].map(x => String(x ?? "")) }); n++; }
+  SYNC.log.push(["ok", n ? `${n} new form application${n > 1 ? "s" : ""} fetched.` : "No new form applications."]); render();
+}
+async function syncExport(){
+  const log = (k, t) => { SYNC.log.push([k, t]); render(); };
+  for (const [c, s] of Object.entries(SPEC)) {
+    const list = (RAW[c] || []).slice().sort(s.key ? byKey(s.key) : (a, b) => String(a["Date"] || "").localeCompare(String(b["Date"] || "")) || String(a._id).localeCompare(String(b._id)));
+    if (!list.length) { log("ok", `${s.tab.replace(/'/g, "")}: nothing to export.`); continue; }
+    const values = list.map(o => s.fields.map(f => { if (!f) return null; const x = o[f]; if (x === undefined || x === null) return ""; if (TEXTF.includes(f) && String(x).trim()) return "'" + String(x); return x; }));
+    const end = s.cols.split(":")[1];
+    const old = await gRead(SHEET_ID, `${s.tab}!A1:A`);
+    await gWrite(`${s.tab}!A2:${end}${values.length + 1}`, values);
+    if (old.length - 1 > values.length) { const blank = Array.from({ length: old.length - 1 - values.length }, () => s.fields.map(f => f ? "" : null)); await gWrite(`${s.tab}!A${values.length + 2}:${end}${old.length}`, blank); }
+    log("ok", `${s.tab.replace(/'/g, "")}: ${values.length} rows written.`);
+  }
+  const names = await gRead(SHEET_ID, "Settings!A1:A");
+  const vals = names.map((r, i) => i === 0 ? [null] : [r[0] && D.set[r[0]] !== undefined ? D.set[r[0]] : null]);
+  if (vals.length > 1) await gWrite(`Settings!B1:B${vals.length}`, vals);
+  await db.doc("settings/main").set(Object.assign({}, D.set, { _lastExport: new Date().toLocaleString("en-GB") + (me() ? " by " + me() : "") }));
+  log("ok", "Settings written. Export finished.");
+}
+async function runSync(fn){
+  if (busy) return; busy = true; SYNC.log = []; render();
+  try { await fn(); toast("Sync finished"); } catch (e) { SYNC.log.push(["bad", e && e.code && !["invalid_argument", "quota_exceeded", "resource_exhausted"].includes(e.code) ? syncErr(e) : "The app's database refused a write (" + ((e && (e.code || e.message)) || "unknown") + ")."]); }
+  finally { busy = false; SYNC.confirmImport = false; render(); }
+}
+
+/* ---------- shell ---------- */
+function vNoConnection(){
+  let why;
+  if (!db) why = "This view cannot reach the app's database. Open the app on claude.ai while signed in. The link must be shared with you.";
+  else if (dbErr && dbErr.code === "slow") why = "The database is taking long to answer. Check your connection; the page fills in by itself once it answers.";
+  else why = "The database stopped answering (" + esc((dbErr && dbErr.code) || "unknown") + "). Reload the page.";
+  return `<section class="banner"><h2>The database is not available</h2><p>${why}</p></section>`;
+}
+function currentTab(){ const h = location.hash.slice(1); return TABS.some(t => t[0] === h) ? h : "portfolio"; }
+function render(){
+  const tab = currentTab();
+  const badge = D ? { applications: formApps().filter(a => !isImported(a)).length + D.ap.filter(a => a["Status"] === "Pending").length, loans: needsTerms().length,
+    reminders: D.lo.filter(l => { const x = sched(l); return x && x.nextDue && l["Status"] !== "Repaid" && (x.daysLate > 0 || (x.nextDue - new Date()) / 864e5 <= 7); }).length } : {};
+  $("#tabs").innerHTML = TABS.map(([id, label]) => `<a href="#${id}" ${id === tab ? 'aria-current="page"' : ""}>${label}${badge[id] ? `<span class="n">${badge[id]}</span>` : ""}</a>`).join("");
+  $("#sync").textContent = D ? "Live" : resolved ? "Not connected" : "Connecting…";
+  if (!D) { $("#main").innerHTML = resolved && (!db || dbErr) ? vNoConnection() : `<div class="empty">Loading the database…</div>`; return; }
+  const v = { portfolio: vPortfolio, analysis: vAnalysis, applications: vApplications, loans: vLoans, payments: vPayments, reconcile: vReconcile, reminders: vReminders, mentors: vMentors, decisions: vDecisions, investors: vInvestors, sync: vSync }[tab];
+  const empty = D.ap.length === 0 && D.lo.length === 0 && tab !== "sync";
+  $("#main").innerHTML = empty ? `<section class="banner"><h2>No data yet</h2><p>The database is empty. Open the <a href="#sync">Sheet sync</a> tab: someone with a working Google Sheets connection imports the current sheet once.</p></section>` : v();
+}
+
+/* ---------- actions ---------- */
+function me(){ return ($("#me").value || "").trim(); }
+function monthStart(v){ return v ? v + "-01" : ""; }
+async function run(btn, fn, okMsg){
+  if (busy) return; busy = true; if (btn) btn.disabled = true;
+  try { await fn(); toast(okMsg); }
+  catch (e) { toast(e && e.code === "quota_exceeded" ? "The database is full: " + (e.message || "") : "Could not save (" + ((e && (e.code || e.message)) || "unknown") + "). Try again."); if (btn) btn.disabled = false; }
+  finally { busy = false; }
+}
+function needName(){ if (me()) return false; toast("Fill in your name at the top (Recorded by) first."); $("#me").focus(); return true; }
+
+document.addEventListener("submit", ev => {
+  const f = ev.target; ev.preventDefault();
+  const act = f.dataset.act, fd = new FormData(f), g = k => String(fd.get(k) ?? "").trim(), btn = f.querySelector("button[type=submit]");
+  if (act === "import") {
+    const a = formApps().filter(x => !isImported(x))[+f.dataset.i]; if (!a) return;
+    const des = nextId(D.ap, "DES-nr", "DES-");
+    run(btn, () => put("applicants", des, { "DES-nr": des, "Name": a.name, "Business": a.business, "Sector": g("sector"), "Location": a.location, "Phone (M-PESA)": a.phone, "ID number": a.id, "Email": a.email, "Requested (KES)": g("amount") ? +g("amount") : "", "Status": "Pending", "Applied": tsToIso(a.ts), "Decision date": "", "Mentor": "", "Source": "Google Form", "Notes": "Form amount text: " + a.amountText.slice(0, 200) }), `${a.name} added to the queue as ${des}`);
+  }
+  if (act === "terms") {
+    const amt = +g("amount"), term = +g("term"), mon = +g("monthly");
+    if (term * mon < amt && !f.dataset.warned) { f.dataset.warned = 1; f.querySelector("[data-check]").textContent = `${term} × ${ksh(mon)} = ${ksh(term * mon)}, less than the amount. Check the agreement, then press Save again.`; return; }
+    run(btn, () => patch("loans", f.dataset.id, { "Amount (KES)": amt, "Start month": monthStart(g("start")), "Grace (months)": +g("grace"), "Term (months)": term, "Monthly payment (KES)": mon }), "Terms saved");
+  }
+  if (act === "newloan") {
+    const ap = D.ap.find(a => a["DES-nr"] === g("des")), id = nextId(D.lo, "Loan ID", "L-");
+    run(btn, async () => {
+      await put("loans", id, { "Loan ID": id, "DES-nr": g("des"), "Mentor": g("mentor"), "Investment item": g("item"), "Category": g("cat"), "Amount (KES)": +g("amount"), "Start month": monthStart(g("start")), "Grace (months)": +g("grace"), "Term (months)": +g("term"), "Monthly payment (KES)": +g("monthly"), "Notes": g("note") });
+      if (ap && ap["Status"] !== "Active") await patch("applicants", ap._id, { "Status": "Active" });
+    }, `Loan ${id} created`);
+    vLoans.prefill = "";
+  }
+  if (act === "payment") {
+    const code = g("code").toUpperCase();
+    if (code && D.pa.some(p => String(p["M-PESA code"]).toUpperCase() === code)) { $("#p-match").textContent = `Code ${code} is already recorded. Nothing was saved.`; return; }
+    if (needName()) return;
+    const id = code ? safeId(code) : "P-" + Date.now();
+    run(btn, () => put("payments", id, { "Date": g("date"), "M-PESA code": code, "Amount (KES)": +g("amount"), "From phone": g("phone"), "Loan ID": g("loan"), "Source": g("source"), "Recorded by": me(), "Statement file": g("file"), "Note": g("note") }), "Payment saved");
+  }
+  if (act === "mentor") run(btn, () => patch("loans", f.dataset.id, { "Mentor": g("mentor") }), "Mentor assigned");
+  if (act === "checkin") run(btn, () => addDoc("checkins", { "Date": g("date"), "Loan ID": g("loan"), "Mentor": g("mentor"), "Note": g("note"), "Next action": g("next") }), "Check-in saved");
+  if (act === "contrib") run(btn, () => addDoc("contributions", { "Date": g("date"), "Investor ID": g("inv"), "Amount": +g("amount"), "Currency": g("cur"), "Method": g("method"), "Note": g("note") + (me() ? " (recorded by " + me() + ")" : "") }), "Contribution saved");
+  if (act === "decide") {
+    const out = g("outcome"), des = f.dataset.des, ap = D.ap.find(a => a["DES-nr"] === des);
+    const status = { "Funded": "Accepted", "Funded with changes": "Accepted", "Sent back": "Under review", "Declined": "Rejected" }[out];
+    if (needName() || !ap) return;
+    run(btn, async () => {
+      await addDoc("decisions", { "Date": today(), "DES-nr": des, "Outcome": out, "Amount (KES)": g("amount") ? +g("amount") : "", "Terms": g("terms"), "Votes": g("votes") || "Not recorded", "Recorded by": me(), "Note": "" });
+      await patch("applicants", ap._id, { "Status": status, "Decision date": today() });
+    }, `Decision saved: ${out.toLowerCase()}`);
+  }
+  if (act === "parse") { vReconcile.text = g("text"); vReconcile.file = g("file"); vReconcile.lines = parseStatement(vReconcile.text); vReconcile.parsed = true; render(); }
+  if (act === "post") {
+    const m = (vReconcile.lines || [])[+f.dataset.i]; if (!m || needName()) return;
+    if (D.pa.some(p => String(p["M-PESA code"]).toUpperCase() === m.code)) { toast(`Code ${m.code} is already recorded.`); return; }
+    run(btn, () => put("payments", safeId(m.code), { "Date": m.date, "M-PESA code": m.code, "Amount (KES)": m.amount, "From phone": m.phone, "Loan ID": g("loan"), "Source": "M-PESA SACCO", "Recorded by": me(), "Statement file": vReconcile.file || "", "Note": "Posted from statement: " + m.raw.slice(0, 120) }), `${ksh(m.amount)} posted to ${g("loan")}`);
+  }
+  if (act === "settings") {
+    const set = Object.assign({}, D.set); SETTING_KEYS.forEach(k => set[k] = g(k));
+    run(btn, () => db.doc("settings/main").set(set), "Settings saved");
+  }
+});
+
+document.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-act],[data-prefill]"); if (!b) return;
+  if (b.dataset.prefill) { vLoans.prefill = b.dataset.prefill; return; }
+  const act = b.dataset.act;
+  if (act === "status") { const ap = D.ap.find(a => a["DES-nr"] === b.dataset.des); if (ap) run(b, () => patch("applicants", ap._id, { "Status": b.dataset.s, "Decision date": b.dataset.s === "Withdrawn" ? today() : (ap["Decision date"] || "") }), `Marked ${b.dataset.s.toLowerCase()}`); }
+  if (act === "op") buildOnePager(b.dataset.des);
+  if (act === "op-dl") {
+    const a = D.ap.find(x => x["DES-nr"] === b.dataset.des), o = OP[b.dataset.des]; if (!a || !o || !o.data) return;
+    const css = "body{font:15px/1.5 Arial,sans-serif;color:#132613;margin:32px;max-width:960px}.op-head{display:flex;justify-content:space-between;gap:24px;border-bottom:3px solid #0b3d0b;padding-bottom:12px}.eyebrow{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#5b6b5b}h3{font-size:28px;margin:4px 0}.op-hl{font-size:18px;margin:0}.op-req{text-align:right;display:grid}.op-req b{font-size:26px}.op-grid{display:grid;grid-template-columns:1fr 1fr;gap:28px;margin-top:16px}h4{margin:14px 0 4px;color:#0b3d0b}ul{margin:0;padding-left:18px}";
+    saveFile(`${a["DES-nr"]} ${a["Name"]} one-pager.html`, `<!doctype html><html><head><meta charset="utf-8"><title>${esc(a["DES-nr"])} ${esc(a["Name"])} one-pager</title><style>${css}</style></head><body>${opHtml(a, o.data)}</body></html>`);
+  }
+  if (act === "copy") {
+    const el = document.getElementById(b.dataset.t); const text = el ? el.textContent : "";
+    const fallback = () => { const r = document.createRange(); r.selectNodeContents(el); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast("Text selected: copy it with Ctrl+C or long-press."); };
+    try { navigator.clipboard.writeText(text).then(() => toast("Message copied"), fallback); } catch (e) { fallback(); }
+  }
+  if (act === "export-log") saveCsv("desacco-decisions-" + today() + ".csv", [["Date", "DES-nr", "Name", "Outcome", "Amount (KES)", "Terms", "Votes", "Recorded by", "Note"]].concat(D.dec.map(d => [d["Date"], d["DES-nr"], d["Name"], d["Outcome"], d["Amount (KES)"], d["Terms"], d["Votes"], d["Recorded by"], d["Note"]])));
+  if (act === "export-book") saveCsv("desacco-loan-book-" + today() + ".csv", [["Loan ID", "DES-nr", "Name", "Mentor", "Item", "Amount (KES)", "Repaid (KES)", "Outstanding (KES)", "Arrears (KES)", "Monthly (KES)", "Next due", "Days late", "Status"]].concat(D.lo.map(l => { const x = sched(l); return [l["Loan ID"], l["DES-nr"], l["Name"], l["Mentor"], l["Investment item"], l["Amount (KES)"], l["Actual repaid (KES)"], l["Outstanding (KES)"], l["Arrears (KES)"], l["Monthly payment (KES)"], x && x.nextDue ? fmtD(x.nextDue) : "", x ? x.daysLate : "", l["Status"]]; })));
+  if (act === "export-all") { const c = b.dataset.c, s = SPEC[c], f = s.fields.filter(Boolean); saveCsv(`desacco-${c}-${today()}.csv`, [f].concat((c === "payments" ? D.pa : D.ap).map(o => f.map(k => o[k])))); }
+  if (act === "sync-import-ask") { SYNC.confirmImport = true; render(); }
+  if (act === "sync-cancel") { SYNC.confirmImport = false; render(); }
+  if (act === "sync-import") runSync(syncImport);
+  if (act === "sync-export") runSync(syncExport);
+  if (act === "sync-form") runSync(syncForm);
+});
+
+document.addEventListener("input", ev => {
+  if (ev.target.id === "p-phone" && D) {
+    const ph = digits(ev.target.value).slice(-9), hint = $("#p-match");
+    if (ph.length < 9) { hint.textContent = ""; return; }
+    const ap = D.ap.find(a => digits(a["Phone (M-PESA)"]).slice(-9) === ph);
+    const loans = ap ? D.lo.filter(l => l["DES-nr"] === ap["DES-nr"] && l["Status"] !== "Repaid") : [];
+    if (loans.length === 1) { $("#p-loan").value = loans[0]["Loan ID"]; hint.textContent = `Phone matches ${ap["Name"]}: loan ${loans[0]["Loan ID"]} selected. Check before saving.`; }
+    else if (ap) hint.textContent = `Phone matches ${ap["Name"]} (${ap["DES-nr"]}), ${loans.length} open loans. Choose the loan.`;
+    else hint.textContent = "No borrower with this phone number. Choose the loan by hand.";
+  }
+  if (ev.target.id === "me") store.set("sacco-me", ev.target.value);
+});
+
+window.addEventListener("hashchange", render);
+$("#refresh").addEventListener("click", () => { recompute(); render(); toast("The app updates by itself; nothing to refresh."); });
+$("#me").value = store.get("sacco-me");
+render();
+
+(async () => {
+  for (let i = 0; i < 20 && !(window.claude && window.claude.use); i++) await new Promise(r => setTimeout(r, 150));
+  const use = n => window.claude && window.claude.use ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+  db = await use("db");
+  resolved = true;
+  if (db) subscribe();
+  render();
+  mcp = await use("mcp");
+  render();
+})();
+})();
+</script>
+
+</body></html>

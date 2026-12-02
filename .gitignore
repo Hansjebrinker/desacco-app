@@ -1,0 +1,29 @@
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+age-key.txt
+
+# Backups and exports may contain borrower data
+*.dump
+*.dump.age
+*.csv
+backups/
+exports/
+
+# Supabase CLI local state
+supabase/.branches/
+supabase/.temp/
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Node (for the future front end)
+node_modules/
+dist/
